@@ -1,0 +1,17 @@
+# Render Blueprint Specification for 1-Click Deployment
+# Deploys the VyaparVoice Backend on Render's free web service tier
+
+services:
+  - type: web
+    name: vyaparvoice-backend
+    env: node
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 5000
+    healthCheckPath: /api/health
+    autoDeploy: true

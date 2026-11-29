@@ -1,6 +1,19 @@
 version: '3.8'
 
 services:
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    ports:
+      - "5000:5000"
+    environment:
+      - NODE_ENV=production
+      - PORT=5000
+    restart: unless-stopped
+    volumes:
+      - server-data:/app/db
+
   vyaparvoice:
     build:
       context: ./vyaparvoice
@@ -9,4 +22,10 @@ services:
       - "3000:3000"
     environment:
       - NODE_ENV=production
+      - VITE_API_URL=http://localhost:5000
+    depends_on:
+      - server
     restart: unless-stopped
+
+volumes:
+  server-data:

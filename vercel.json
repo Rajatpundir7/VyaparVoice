@@ -1,8 +1,11 @@
 {
+  "buildCommand": "cd vyaparvoice && npm run build",
+  "outputDirectory": "vyaparvoice/dist",
+  "framework": "vite",
   "rewrites": [
     {
       "source": "/(.*)",
-      "destination": "/vyaparvoice/index.html"
+      "destination": "/index.html"
     }
   ]
 }

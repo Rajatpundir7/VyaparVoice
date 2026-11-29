@@ -26,6 +26,9 @@ import ReminderList from './components/ReminderList.jsx';
 import ProductCatalog from './components/ProductCatalog.jsx';
 import MicPermissionModal from './components/MicPermissionModal.jsx';
 import SettingsModal from './components/SettingsModal.jsx';
+import {
+  checkBackendHealth, addCreditApi, addRepayApi, createReminderApi, fetchLedgerBalances
+} from './services/apiService.js';
 
 // ─── Styles ──────────────────────────────────────────────────────────────────
 
@@ -197,13 +200,22 @@ export default function App() {
   const [balanceResult, setBalanceResult] = useState(null);
   const [showMicModal, setShowMicModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [backendOnline, setBackendOnline] = useState(false);
   const stopRef = useRef(null);
 
-  // Initialize on mount
+  // Initialize on mount and check production backend
   useEffect(() => {
     initializeData();
     rescheduleReminders();
-  }, [initializeData]);
+    checkBackendHealth().then((res) => {
+      setBackendOnline(res.online);
+      if (res.online) {
+        fetchLedgerBalances().then((balances) => {
+          if (balances) dispatch({ type: ACTION_TYPES.LOAD_LEDGER, payload: balances });
+        });
+      }
+    });
+  }, [initializeData, dispatch]);
 
   // Auto-reset after success/error
   useEffect(() => {
@@ -294,6 +306,7 @@ export default function App() {
             return;
           }
           const result = addCredit(entities.contact, entities.amount, entities.item);
+          addCreditApi(entities.contact, entities.amount, entities.item);
           dispatch({
             type: ACTION_TYPES.EXECUTION_SUCCESS,
             payload: `✅ ${entities.contact} का ₹${entities.amount} उधार लिखा गया। बकाया: ₹${result.updatedBalance.balance}`,
@@ -307,6 +320,7 @@ export default function App() {
             return;
           }
           const result = addRepayment(entities.contact, entities.amount);
+          addRepayApi(entities.contact, entities.amount);
           dispatch({
             type: ACTION_TYPES.EXECUTION_SUCCESS,
             payload: `✅ ${entities.contact} से ₹${entities.amount} वापसी दर्ज। बकाया: ₹${result.updatedBalance.balance}`,
@@ -335,6 +349,7 @@ export default function App() {
           const desc = entities.reminderDesc || intent.rawTranscript;
           requestNotificationPermission();
           createReminder(desc, fireAt, entities.contact);
+          createReminderApi(desc, fireAt, entities.contact);
           const timeStr = new Date(fireAt).toLocaleString('hi-IN', {
             day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true,
           });
@@ -455,6 +470,13 @@ export default function App() {
         </div>
 
         <div style={appStyles.headerActions}>
+          <span style={{
+            ...appStyles.headerBadge,
+            background: backendOnline ? 'rgba(46, 125, 50, 0.4)' : 'rgba(255, 255, 255, 0.15)',
+            border: backendOnline ? '1px solid #4CAF50' : 'none',
+          }}>
+            {backendOnline ? '🟢 DB ऑनलाइन' : '🟡 लोकल मोड'}
+          </span>
           <button
             style={appStyles.headerBtn}
             onClick={() => setShowMicModal(true)}

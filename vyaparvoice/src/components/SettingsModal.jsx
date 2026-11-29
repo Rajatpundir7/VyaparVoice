@@ -1,8 +1,9 @@
-/* Contains: Settings modal for entering optional Gemini and Wispr Flow API keys.
-   Provides: UI for managing API credentials for hybrid AI intent routing and transcription. */
+/* Contains: Settings modal for entering Backend URL, Gemini, and Wispr Flow API keys.
+   Provides: UI for managing production backend server connection and AI keys. */
 
 import { useState, useEffect } from 'react';
 import { getApiKeys, saveApiKeys } from '../services/aiParserService.js';
+import { getBackendUrl, setBackendUrl, checkBackendHealth } from '../services/apiService.js';
 
 const styles = {
   overlay: {
@@ -19,9 +20,11 @@ const styles = {
     background: '#fff',
     borderRadius: '16px',
     padding: '24px',
-    maxWidth: '440px',
+    maxWidth: '460px',
     width: '100%',
     boxShadow: '0 10px 40px rgba(0,0,0,0.2)',
+    maxHeight: '90vh',
+    overflowY: 'auto',
   },
   header: {
     display: 'flex',
@@ -44,7 +47,7 @@ const styles = {
     color: '#8B9D83',
   },
   field: {
-    marginBottom: '16px',
+    marginBottom: '14px',
   },
   label: {
     fontSize: '13px',
@@ -81,6 +84,16 @@ const styles = {
     cursor: 'pointer',
     marginTop: '8px',
   },
+  testBtn: {
+    padding: '6px 12px',
+    borderRadius: '6px',
+    border: '1px solid #722F37',
+    background: 'transparent',
+    color: '#722F37',
+    fontSize: '12px',
+    cursor: 'pointer',
+    marginTop: '6px',
+  },
   infoBox: {
     padding: '12px',
     borderRadius: '8px',
@@ -90,21 +103,41 @@ const styles = {
     marginBottom: '16px',
     lineHeight: 1.5,
   },
+  statusBadge: {
+    display: 'inline-block',
+    padding: '4px 8px',
+    borderRadius: '10px',
+    fontSize: '11px',
+    fontWeight: '600',
+    marginTop: '6px',
+  },
 };
 
 export default function SettingsModal({ onClose }) {
+  const [backendUrl, setBackendUrlState] = useState('');
   const [geminiKey, setGeminiKey] = useState('');
   const [wisprKey, setWisprKey] = useState('');
+  const [backendStatus, setBackendStatus] = useState(null);
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
     const keys = getApiKeys();
     setGeminiKey(keys.geminiKey);
     setWisprKey(keys.wisprKey);
+    setBackendUrlState(getBackendUrl());
+    checkBackendHealth().then(setBackendStatus);
   }, []);
+
+  const handleTestBackend = async () => {
+    setBackendStatus('testing');
+    setBackendUrl(backendUrl);
+    const res = await checkBackendHealth();
+    setBackendStatus(res);
+  };
 
   const handleSave = () => {
     saveApiKeys({ geminiKey: geminiKey.trim(), wisprKey: wisprKey.trim() });
+    setBackendUrl(backendUrl.trim());
     setSaved(true);
     setTimeout(() => {
       setSaved(false);
@@ -116,13 +149,41 @@ export default function SettingsModal({ onClose }) {
     <div style={styles.overlay} onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div style={styles.modal}>
         <div style={styles.header}>
-          <span style={styles.title}>⚙️ सेटिंग्स & API Keys</span>
+          <span style={styles.title}>⚙️ प्रोडक्शन सेटिंग्स & डेटाबेस</span>
           <button style={styles.closeBtn} onClick={onClose}>✕</button>
         </div>
 
         <div style={styles.infoBox}>
-          💡 <strong>बिना किसी Key के भी पूरा ऐप चलता है!</strong><br />
-          ब्राउज़र का ऑन-डिवाइस पार्सर 100% फ्री है। यदि आप कठिन वाक्यों के लिए AI पार्सिंग चाहते हैं, तो नीचे मुफ़्त Google Gemini Key जोड़ सकते हैं।
+          🌐 <strong>फुल-स्टैक प्रोडक्शन आर्किटेक्चर:</strong><br />
+          फ्रंटएंड (Vercel) सीधे बैकएंड डेटाबेस (Render / Local) से जुड़ता है। अगर बैकएंड ऑफलाइन भी हो, तो लोकलस्टोरेज बैकअप काम करता रहता है।
+        </div>
+
+        <div style={styles.field}>
+          <label style={styles.label}>Render Backend URL (Production Database)</label>
+          <input
+            type="text"
+            style={styles.input}
+            placeholder="https://vyaparvoice-backend.onrender.com या http://localhost:5000"
+            value={backendUrl}
+            onChange={(e) => setBackendUrlState(e.target.value)}
+          />
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <button style={styles.testBtn} onClick={handleTestBackend}>
+              ⚡ टेस्ट कनेक्शन (Test Connection)
+            </button>
+            {backendStatus && backendStatus !== 'testing' && (
+              <span style={{
+                ...styles.statusBadge,
+                background: backendStatus.online ? '#E8F5E9' : '#FFF0F0',
+                color: backendStatus.online ? '#2E7D32' : '#C0392B',
+              }}>
+                {backendStatus.online ? `🟢 ऑनलाइन (${backendStatus.database || 'SQLite'})` : '🔴 कनेक्ट नहीं हुआ'}
+              </span>
+            )}
+          </div>
+          <div style={styles.hint}>
+            Render पर डिप्लॉय करने के बाद अपनी बैकएंड URL यहाँ डालें।
+          </div>
         </div>
 
         <div style={styles.field}>
@@ -135,7 +196,7 @@ export default function SettingsModal({ onClose }) {
             onChange={(e) => setGeminiKey(e.target.value)}
           />
           <div style={styles.hint}>
-            Google AI Studio (aistudio.google.com) से मुफ़्त में लें।
+            Google AI Studio (aistudio.google.com) से मुफ़्त Key।
           </div>
         </div>
 
@@ -154,7 +215,7 @@ export default function SettingsModal({ onClose }) {
         </div>
 
         <button style={styles.btn} onClick={handleSave}>
-          {saved ? '✅ सुरक्षित हो गया!' : 'सेव करें (Save)'}
+          {saved ? '✅ सुरक्षित हो गया!' : 'सेव करें (Save All)'}
         </button>
       </div>
     </div>
