@@ -26,8 +26,12 @@ import ReminderList from './components/ReminderList.jsx';
 import ProductCatalog from './components/ProductCatalog.jsx';
 import MicPermissionModal from './components/MicPermissionModal.jsx';
 import SettingsModal from './components/SettingsModal.jsx';
+import AuthModal from './components/AuthModal.jsx';
+import NormalMessageModal from './components/NormalMessageModal.jsx';
+import HistoryView from './components/HistoryView.jsx';
 import {
-  checkBackendHealth, addCreditApi, addRepayApi, createReminderApi, fetchLedgerBalances
+  checkBackendHealth, addCreditApi, addRepayApi, createReminderApi, fetchLedgerBalances,
+  getCurrentUser, logoutUser, getMeApi,
 } from './services/apiService.js';
 
 // ─── Styles ──────────────────────────────────────────────────────────────────
@@ -200,13 +204,23 @@ export default function App() {
   const [balanceResult, setBalanceResult] = useState(null);
   const [showMicModal, setShowMicModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [showNormalMsgModal, setShowNormalMsgModal] = useState(false);
   const [backendOnline, setBackendOnline] = useState(false);
+  const [currentUser, setCurrentUser] = useState(() => getCurrentUser() || {
+    id: 'user_default',
+    name: 'Rajat Pundir',
+    phone: '8923365987',
+    merchantPhone: '8923365987',
+    shopName: 'व्यापार वॉइस (प्रधान ट्रेडर्स)',
+  });
   const stopRef = useRef(null);
 
-  // Initialize on mount and check production backend
+  // Initialize on mount and check production backend & user
   useEffect(() => {
     initializeData();
     rescheduleReminders();
+    getMeApi().then((u) => { if (u) setCurrentUser(u); });
     checkBackendHealth().then((res) => {
       setBackendOnline(res.online);
       if (res.online) {
@@ -455,6 +469,7 @@ export default function App() {
     { id: VIEWS.LEDGER, label: '📒 खाता', emoji: '📒' },
     { id: VIEWS.REMINDERS, label: '⏰ याद', emoji: '⏰' },
     { id: VIEWS.PRODUCTS, label: '📦 सामान', emoji: '📦' },
+    { id: VIEWS.HISTORY, label: '📊 उपयोग व इतिहास', emoji: '📊' },
   ];
 
   return (
@@ -470,6 +485,20 @@ export default function App() {
         </div>
 
         <div style={appStyles.headerActions}>
+          <button
+            style={{ ...appStyles.headerBtn, background: '#25D366', color: '#fff', border: 'none', fontWeight: '700' }}
+            onClick={() => setShowNormalMsgModal(true)}
+            title="ग्राहक को सामान्य संदेश / नोटिस भेजें"
+          >
+            💬 नया संदेश
+          </button>
+          <button
+            style={appStyles.headerBtn}
+            onClick={() => setShowAuthModal(true)}
+            title="दुकानदार प्रोफ़ाइल / लॉगिन"
+          >
+            👤 {currentUser ? `${currentUser.name} (${currentUser.phone || '8923365987'})` : 'लॉगिन'}
+          </button>
           <span style={{
             ...appStyles.headerBadge,
             background: backendOnline ? 'rgba(46, 125, 50, 0.4)' : 'rgba(255, 255, 255, 0.15)',
@@ -610,6 +639,10 @@ export default function App() {
         {state.currentView === VIEWS.PRODUCTS && (
           <ProductCatalog products={products} />
         )}
+
+        {state.currentView === VIEWS.HISTORY && (
+          <HistoryView />
+        )}
       </main>
 
       {/* Confirmation Card Modal */}
@@ -631,6 +664,22 @@ export default function App() {
       {/* Settings & API Key Modal */}
       {showSettingsModal && (
         <SettingsModal onClose={() => setShowSettingsModal(false)} />
+      )}
+
+      {/* Merchant Auth Modal */}
+      {showAuthModal && (
+        <AuthModal
+          onClose={() => setShowAuthModal(false)}
+          onAuthSuccess={(u) => setCurrentUser(u)}
+        />
+      )}
+
+      {/* Normal Business Message & AI Draft Modal */}
+      {showNormalMsgModal && (
+        <NormalMessageModal
+          onClose={() => setShowNormalMsgModal(false)}
+          currentUser={currentUser}
+        />
       )}
 
       {/* Footer */}
