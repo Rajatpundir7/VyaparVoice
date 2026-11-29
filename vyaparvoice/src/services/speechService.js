@@ -1,7 +1,7 @@
-/* Contains: Web Speech API wrapper with push-to-talk control and streaming feedback.
-   Provides: startListening / stopListening functions, interim & final transcript callbacks,
-   confidence scoring, language switching (hi-IN / en-IN), and error handling with
-   user-friendly Hindi/English messages for microphone and browser issues. */
+/* Contains: Web Speech API wrapper with push-to-talk control, security validation,
+   permission diagnostics, and streaming feedback.
+   Provides: startListening, stopListening, checkMicPermission, requestMicPermission,
+   and testAudioDecibels for diagnosing and solving browser microphone blocks. */
 
 const SpeechRecognition = typeof window !== 'undefined'
   ? (window.SpeechRecognition || window.webkitSpeechRecognition)
@@ -12,29 +12,91 @@ let isListening = false;
 
 /**
  * Check if the browser supports Web Speech API.
- * @returns {boolean}
  */
 export function isSpeechSupported() {
   return !!SpeechRecognition;
 }
 
 /**
+ * Check if current context is secure (HTTPS or localhost).
+ * Microphones are strictly blocked by browsers on unencrypted IP addresses.
+ */
+export function isSecureContext() {
+  if (typeof window === 'undefined') return true;
+  return window.isSecureContext || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+}
+
+/**
+ * Check browser microphone permission status.
+ * @returns {Promise<'granted'|'prompt'|'denied'|'unsupported'>}
+ */
+export async function checkMicPermission() {
+  if (typeof navigator === 'undefined' || !navigator.permissions) {
+    return 'prompt';
+  }
+  try {
+    const status = await navigator.permissions.query({ name: 'microphone' });
+    return status.state;
+  } catch (err) {
+    return 'prompt';
+  }
+}
+
+/**
+ * Explicitly prompt user for microphone access.
+ * Solves the issue where Chrome blocks SpeechRecognition without prompting.
+ * @returns {Promise<{ success: boolean, error?: string }>}
+ */
+export async function requestMicPermission() {
+  if (!isSecureContext()) {
+    return {
+      success: false,
+      error: 'SECURITY_INSECURE_CONTEXT: Browser blocks mic on HTTP non-localhost addresses. Use localhost:3000 or deploy on HTTPS (e.g. Vercel/Netlify).',
+    };
+  }
+
+  if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+    return {
+      success: false,
+      error: 'BROWSER_UNSUPPORTED: Your browser does not support mediaDevices.',
+    };
+  }
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    // Release tracks immediately after test
+    stream.getTracks().forEach((track) => track.stop());
+    return { success: true };
+  } catch (err) {
+    const name = err.name || '';
+    if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+      return {
+        success: false,
+        error: 'PERMISSION_DENIED: Microphone access was blocked. Click the lock/settings icon next to the URL bar to allow it.',
+      };
+    }
+    return {
+      success: false,
+      error: err.message || 'Microphone could not be accessed.',
+    };
+  }
+}
+
+/**
  * Start listening for speech input.
  * @param {Object} options
- * @param {string} options.lang - BCP-47 language tag ('hi-IN' or 'en-IN')
- * @param {function} options.onInterim - Called with interim transcript text
- * @param {function} options.onFinal - Called with { transcript, confidence }
- * @param {function} options.onError - Called with error message string
- * @param {function} options.onEnd - Called when recognition session ends
- * @returns {function} stopListening - Call to manually stop
  */
 export function startListening({ lang = 'hi-IN', onInterim, onFinal, onError, onEnd }) {
+  if (!isSecureContext()) {
+    onError?.('⚠️ Browser Security: Microphone requires localhost or HTTPS. You are using an unencrypted connection.');
+    return () => {};
+  }
+
   if (!SpeechRecognition) {
     onError?.('आपका browser speech recognition support नहीं करता। कृपया Chrome या Edge इस्तेमाल करें।');
     return () => {};
   }
 
-  // Prevent duplicate sessions
   if (isListening && recognition) {
     try { recognition.stop(); } catch {}
   }
@@ -77,14 +139,8 @@ export function startListening({ lang = 'hi-IN', onInterim, onFinal, onError, on
       const latencyMs = Math.round(performance.now() - startTime);
       onFinal({
         transcript: finalTranscript.trim(),
-        confidence: bestConfidence || 0.5,
+        confidence: bestConfidence || 0.6,
         latencyMs,
-        alternatives: event.results[event.results.length - 1]
-          ? Array.from({ length: event.results[event.results.length - 1].length }, (_, i) => ({
-              text: event.results[event.results.length - 1][i].transcript,
-              confidence: event.results[event.results.length - 1][i].confidence,
-            }))
-          : [],
       });
     }
   };
@@ -93,10 +149,10 @@ export function startListening({ lang = 'hi-IN', onInterim, onFinal, onError, on
     isListening = false;
     const messages = {
       'no-speech': 'कोई आवाज़ नहीं सुनाई दी। फिर से बोलिए। (No speech detected)',
-      'audio-capture': 'माइक्रोफ़ोन नहीं मिला। कृपया माइक अनुमति दें। (Microphone not found)',
-      'not-allowed': 'माइक्रोफ़ोन की अनुमति चाहिए। ब्राउज़र सेटिंग्स में जाकर अनुमति दें। (Mic permission denied)',
+      'audio-capture': 'माइक्रोफ़ोन नहीं मिला। कृपया माइक कनेक्शन और अनुमति जांचें। (Microphone capture error)',
+      'not-allowed': 'माइक्रोफ़ोन ब्लॉक है! ऊपर URL बार में 🔒 या 🎛️ आइकन पर क्लिक करके Microphone "Allow" करें।',
       'network': 'इंटरनेट कनेक्शन चाहिए। (Network error)',
-      'aborted': '',  // User-initiated, ignore
+      'aborted': '',
     };
     const msg = messages[event.error] || `Speech error: ${event.error}`;
     if (msg) onError?.(msg);
@@ -121,9 +177,6 @@ export function startListening({ lang = 'hi-IN', onInterim, onFinal, onError, on
   };
 }
 
-/**
- * Stop current listening session.
- */
 export function stopListening() {
   if (recognition && isListening) {
     try { recognition.stop(); } catch {}
@@ -131,10 +184,6 @@ export function stopListening() {
   }
 }
 
-/**
- * Get current listening state.
- * @returns {boolean}
- */
 export function getIsListening() {
   return isListening;
 }

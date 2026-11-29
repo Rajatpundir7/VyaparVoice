@@ -1,16 +1,14 @@
 /* Contains: Main VyaparVoice application orchestrator with voice workspace and feature routing.
    Provides: Coordinates the full voice-to-action pipeline: speech capture via Web Speech API
-   or text input, intent parsing through intentRouter, confirmation card display with inline
-   editing, action execution (ledger writes, reminder scheduling, product lookup, WhatsApp
-   draft), and tabbed navigation across Home, Ledger, Reminders, and Products views.
-   Implements the IDLE → LISTENING → PARSING → CONFIRMING → EXECUTING → SUCCESS state machine
-   with human-in-the-loop confirmation gate before any mutation or external action. */
+   or text input, intent parsing through intentRouter with AI fallback, confirmation card display,
+   action execution (ledger writes, reminder scheduling, product lookup, WhatsApp
+   draft), microphone permission diagnostics, and API keys management. */
 
 import { useEffect, useCallback, useRef, useState } from 'react';
 import { useAppReducer } from './hooks/useAppReducer.js';
 import { ACTION_TYPES, APP_STATES, VIEWS } from './utils/constants.js';
-import { startListening, stopListening } from './services/speechService.js';
-import { parseTranscript } from './services/intentRouter.js';
+import { startListening, stopListening, isSecureContext } from './services/speechService.js';
+import { parseTranscriptAsync } from './services/intentRouter.js';
 import {
   addCredit, addRepayment, getCustomerBalance,
   createReminder, rescheduleReminders, dismissReminder, getReminders,
@@ -26,6 +24,8 @@ import ConfirmationCard from './components/ConfirmationCard.jsx';
 import LedgerView from './components/LedgerView.jsx';
 import ReminderList from './components/ReminderList.jsx';
 import ProductCatalog from './components/ProductCatalog.jsx';
+import MicPermissionModal from './components/MicPermissionModal.jsx';
+import SettingsModal from './components/SettingsModal.jsx';
 
 // ─── Styles ──────────────────────────────────────────────────────────────────
 
@@ -40,11 +40,13 @@ const appStyles = {
   header: {
     background: '#722F37',
     color: '#F5F0E8',
-    padding: '14px 20px',
+    padding: '12px 18px',
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
     boxShadow: '0 2px 8px rgba(114, 47, 55, 0.3)',
+    flexWrap: 'wrap',
+    gap: '8px',
   },
   logo: {
     display: 'flex',
@@ -63,6 +65,24 @@ const appStyles = {
     fontSize: '11px',
     opacity: 0.8,
     fontWeight: '400',
+  },
+  headerActions: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+  },
+  headerBtn: {
+    padding: '5px 10px',
+    borderRadius: '14px',
+    background: 'rgba(255,255,255,0.18)',
+    border: '1px solid rgba(255,255,255,0.25)',
+    color: '#F5F0E8',
+    fontSize: '11px',
+    fontWeight: '500',
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '4px',
   },
   headerBadge: {
     padding: '4px 10px',
@@ -175,6 +195,8 @@ export default function App() {
   const { state, dispatch, initializeData } = useAppReducer();
   const [lookupResult, setLookupResult] = useState(null);
   const [balanceResult, setBalanceResult] = useState(null);
+  const [showMicModal, setShowMicModal] = useState(false);
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
   const stopRef = useRef(null);
 
   // Initialize on mount
@@ -201,21 +223,23 @@ export default function App() {
       onInterim: (text) => {
         dispatch({ type: ACTION_TYPES.SET_PARTIAL_TRANSCRIPT, payload: text });
       },
-      onFinal: ({ transcript, confidence, latencyMs }) => {
+      onFinal: async ({ transcript, confidence, latencyMs }) => {
         dispatch({
           type: ACTION_TYPES.SET_TRANSCRIPT,
           payload: { transcript, confidence, latencyMs },
         });
 
-        // Parse intent
         const contacts = loadContacts();
         const products = getAllProducts();
-        const parsed = parseTranscript(transcript, { contacts, products });
+        const parsed = await parseTranscriptAsync(transcript, { contacts, products });
 
         dispatch({ type: ACTION_TYPES.PARSE_COMPLETE, payload: parsed });
       },
       onError: (msg) => {
         dispatch({ type: ACTION_TYPES.SPEECH_ERROR, payload: msg });
+        if (msg.includes('माइक्रोफ़ोन ब्लॉक') || msg.includes('अनुमति')) {
+          setShowMicModal(true);
+        }
       },
       onEnd: () => {
         dispatch({ type: ACTION_TYPES.STOP_LISTENING });
@@ -230,7 +254,7 @@ export default function App() {
     dispatch({ type: ACTION_TYPES.STOP_LISTENING });
   }, [dispatch]);
 
-  const handleTextSubmit = useCallback((text) => {
+  const handleTextSubmit = useCallback(async (text) => {
     dispatch({
       type: ACTION_TYPES.SET_TRANSCRIPT,
       payload: { transcript: text, confidence: 1.0, latencyMs: 0 },
@@ -238,7 +262,7 @@ export default function App() {
 
     const contacts = loadContacts();
     const products = getAllProducts();
-    const parsed = parseTranscript(text, { contacts, products });
+    const parsed = await parseTranscriptAsync(text, { contacts, products });
 
     dispatch({ type: ACTION_TYPES.PARSE_COMPLETE, payload: parsed });
   }, [dispatch]);
@@ -333,7 +357,7 @@ export default function App() {
           } else {
             dispatch({
               type: ACTION_TYPES.EXECUTION_ERROR,
-              payload: `"${entities.item || 'unknown'}" नहीं मिला। कृपया सामान का नाम दोबारा बोलें।`,
+              payload: `"${entities.item || 'सामान'}" नहीं मिला। सूची में DAP, Urea, Cement, Sugar, Rice आदि उपलब्ध हैं।`,
             });
           }
           break;
@@ -351,7 +375,7 @@ export default function App() {
           } else {
             dispatch({
               type: ACTION_TYPES.EXECUTION_ERROR,
-              payload: `"${entities.item || 'unknown'}" नहीं मिला।`,
+              payload: `"${entities.item || 'सामान'}" नहीं मिला।`,
             });
           }
           break;
@@ -360,11 +384,6 @@ export default function App() {
         case 'WHATSAPP_DRAFT': {
           const phone = entities.contactPhone || '';
           const message = entities.whatsappMessage || '';
-          if (!phone && !entities.contact) {
-            dispatch({ type: ACTION_TYPES.EXECUTION_ERROR, payload: 'फ़ोन नंबर या ग्राहक का नाम चाहिए' });
-            return;
-          }
-          // If we have a contact but no phone, try to find them
           let targetPhone = phone;
           if (!targetPhone && entities.contact) {
             const contacts = loadContacts();
@@ -372,7 +391,7 @@ export default function App() {
             targetPhone = match?.phone || '';
           }
           if (!targetPhone) {
-            dispatch({ type: ACTION_TYPES.EXECUTION_ERROR, payload: `${entities.contact} का फ़ोन नंबर नहीं मिला। कृपया नंबर बताएं।` });
+            dispatch({ type: ACTION_TYPES.EXECUTION_ERROR, payload: `${entities.contact || 'ग्राहक'} का फ़ोन नंबर नहीं मिला। कृपया नंबर बताएं।` });
             return;
           }
           const url = buildWhatsAppURL(targetPhone, message);
@@ -434,9 +453,26 @@ export default function App() {
             <div style={appStyles.logoSubtext}>व्यापार वॉइस — बोलो और लिखो</div>
           </div>
         </div>
-        <span style={appStyles.headerBadge}>
-          {state.language === 'hi-IN' ? 'हिन्दी' : 'EN'}
-        </span>
+
+        <div style={appStyles.headerActions}>
+          <button
+            style={appStyles.headerBtn}
+            onClick={() => setShowMicModal(true)}
+            title="माइक्रोफ़ोन जांच"
+          >
+            🎙️ माइक जांच
+          </button>
+          <button
+            style={appStyles.headerBtn}
+            onClick={() => setShowSettingsModal(true)}
+            title="सेटिंग्स & API"
+          >
+            ⚙️ AI/API
+          </button>
+          <span style={appStyles.headerBadge}>
+            {state.language === 'hi-IN' ? 'हिन्दी' : 'EN'}
+          </span>
+        </div>
       </header>
 
       {/* Main Content */}
@@ -516,17 +552,17 @@ export default function App() {
           <div style={appStyles.resultCard}>
             <div style={appStyles.resultTitle}>👋 नमस्ते! VyaparVoice में आपका स्वागत है</div>
             <div style={{ ...appStyles.resultBody, fontSize: '13px', color: '#6B6B6B' }}>
-              <p style={{ marginBottom: '10px' }}>माइक दबाएं और बोलिए:</p>
+              <p style={{ marginBottom: '10px' }}>माइक दबाएं और बोलिए (या नीचे टाइप करें):</p>
               <ul style={{ paddingLeft: '18px', lineHeight: 2 }}>
                 <li>"Ramesh ka 500 rupaye udhar likh do"</li>
-                <li>"Suresh ne 200 wapas diye"</li>
+                <li>"Manoj bhai ne 300 wapas diye"</li>
                 <li>"DAP ka rate batao"</li>
-                <li>"Ramesh ko kal subah yaad dilana"</li>
-                <li>"Ramesh ko WhatsApp bhejo — 2000 baaki hai"</li>
-                <li>"Ramesh ka hisab dikhao"</li>
+                <li>"Urea bacha hai kya"</li>
+                <li>"Suresh ko kal subah yaad dilana"</li>
+                <li>"Ramesh ko WhatsApp bhejo 2000 baaki hai"</li>
               </ul>
               <div style={{ marginTop: '12px', padding: '10px', background: '#F5F0E8', borderRadius: '8px', fontSize: '12px' }}>
-                💡 <strong>Tip:</strong> आप Hindi, Hinglish, या English में बोल सकते हैं। नीचे टाइप भी कर सकते हैं।
+                💡 <strong>Tip:</strong> अगर माइक ब्लॉक बोले तो ऊपर <strong>"🎙️ माइक जांच"</strong> बटन दबाएं।
               </div>
             </div>
           </div>
@@ -565,9 +601,19 @@ export default function App() {
         />
       )}
 
+      {/* Microphone Permission Modal */}
+      {showMicModal && (
+        <MicPermissionModal onClose={() => setShowMicModal(false)} />
+      )}
+
+      {/* Settings & API Key Modal */}
+      {showSettingsModal && (
+        <SettingsModal onClose={() => setShowSettingsModal(false)} />
+      )}
+
       {/* Footer */}
       <footer style={appStyles.footer}>
-        VyaparVoice v1.0 — Wispr Flow Hackathon 2026 | Built for Indian Merchants 🇮🇳
+        VyaparVoice v1.1 — Wispr Flow Hackathon 2026 | Built for Indian Merchants 🇮🇳
       </footer>
     </div>
   );
