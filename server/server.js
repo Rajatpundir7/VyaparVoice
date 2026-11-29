@@ -5,6 +5,9 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import { initDb } from './db/database.js';
 import { seedDb } from './db/seed.js';
 import { ledgerRouter } from './routes/ledger.js';
@@ -14,6 +17,9 @@ import { productRouter } from './routes/products.js';
 import { intentRouter } from './routes/intent.js';
 
 dotenv.config();
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -43,22 +49,32 @@ app.use('/api/reminders', reminderRouter);
 app.use('/api/products', productRouter);
 app.use('/api/intent', intentRouter);
 
-// Root route
-app.get('/', (req, res) => {
-  res.json({
-    name: 'VyaparVoice REST API Service',
-    docs: '/api/health',
-    version: '1.0.0',
-    endpoints: [
-      '/api/health',
-      '/api/ledger',
-      '/api/customers',
-      '/api/reminders',
-      '/api/products',
-      '/api/intent/parse',
-    ],
+// Serve Static Frontend if present (Docker / Unified deployment)
+const publicDir = path.join(__dirname, 'public');
+if (fs.existsSync(publicDir)) {
+  app.use(express.static(publicDir));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api')) return next();
+    res.sendFile(path.join(publicDir, 'index.html'));
   });
-});
+} else {
+  // Root route fallback when backend runs standalone
+  app.get('/', (req, res) => {
+    res.json({
+      name: 'VyaparVoice REST API Service',
+      docs: '/api/health',
+      version: '1.0.0',
+      endpoints: [
+        '/api/health',
+        '/api/ledger',
+        '/api/customers',
+        '/api/reminders',
+        '/api/products',
+        '/api/intent/parse',
+      ],
+    });
+  });
+}
 
 // Initialize Database & Start Server
 async function start() {
