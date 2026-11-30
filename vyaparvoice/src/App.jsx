@@ -230,8 +230,11 @@ export default function App() {
   const handleStartListening = useCallback(() => {
     dispatch({ type: ACTION_TYPES.START_LISTENING });
 
+    const contacts = loadContacts();
+    const products = getAllProducts();
     const stop = startListening({
       lang: state.language,
+      context: { contacts, products },
       onInterim: (text) => {
         dispatch({ type: ACTION_TYPES.SET_PARTIAL_TRANSCRIPT, payload: text });
       },
@@ -241,8 +244,6 @@ export default function App() {
           payload: { transcript, confidence, latencyMs },
         });
 
-        const contacts = loadContacts();
-        const products = getAllProducts();
         const parsed = await parseTranscriptAsync(transcript, { contacts, products });
 
         dispatch({ type: ACTION_TYPES.PARSE_COMPLETE, payload: parsed });
