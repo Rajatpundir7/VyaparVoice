@@ -178,6 +178,7 @@ export function deterministicFallback(transcript, context = {}) {
   const text = clean(transcript);
   let intent = 'UNKNOWN';
   const rules = [
+    ['CREDIT_ADD', /(?:add|जोड़|jama|जमा|write|लिख|enter|दर्ज|udhar|उधार|credit).*?(?:account|khata|खाता|account mein|खाते में|udhar|उधार)|(?:account|khata|खाता)\s+(?:mein|में)\s+(?:add|जोड़|jama|जमा|write|लिख)/i],
     ['CREDIT_REPAY', /(wapas|वापस|payment|भुगतान|jama|जमा|chuka|चुका|diye|दिए)/i],
     ['CREDIT_ADD', /(udhar|उधार|credit|khata|खाता|khate|खाते|baaki|बाकी|likh do|लिख दो)/i],
     ['BALANCE_CHECK', /(hisab|हिसाब|balance|statement|kitna baaki|कितना बाकी)/i],
