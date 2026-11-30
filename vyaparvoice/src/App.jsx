@@ -7,6 +7,7 @@
 import { useEffect, useCallback, useRef, useState } from 'react';
 import { Button, Card, Stack, Badge, Theme } from '@astryxdesign/core';
 import { neutral } from '@astryxdesign/theme-neutral';
+import './app-theme.css';
 import { useAppReducer } from './hooks/useAppReducer.js';
 import { ACTION_TYPES, APP_STATES, VIEWS } from './utils/constants.js';
 import { startListening, stopListening, isSecureContext } from './services/speechService.js';
