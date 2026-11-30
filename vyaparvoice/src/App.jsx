@@ -5,6 +5,9 @@
    draft), microphone permission diagnostics, and API keys management. */
 
 import { useEffect, useCallback, useRef, useState } from 'react';
+import { Button, Card, Stack, Badge, Theme } from '@astryxdesign/core';
+import { neutral } from '@astryxdesign/theme-neutral';
+import './app-theme.css';
 import { useAppReducer } from './hooks/useAppReducer.js';
 import { ACTION_TYPES, APP_STATES, VIEWS } from './utils/constants.js';
 import { startListening, stopListening, isSecureContext } from './services/speechService.js';
@@ -33,165 +36,19 @@ import {
 // ─── Styles ──────────────────────────────────────────────────────────────────
 
 const appStyles = {
-  app: {
-    minHeight: '100dvh',
-    background: '#F5F0E8',
-    display: 'flex',
-    flexDirection: 'column',
-    fontFamily: "'Inter', 'Noto Sans Devanagari', system-ui, sans-serif",
-  },
-  header: {
-    background: '#722F37',
-    color: '#F5F0E8',
-    padding: '12px 18px',
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    boxShadow: '0 2px 8px rgba(114, 47, 55, 0.3)',
-    flexWrap: 'wrap',
-    gap: '8px',
-  },
-  logo: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '10px',
-  },
-  logoIcon: {
-    fontSize: '24px',
-  },
-  logoText: {
-    fontSize: '18px',
-    fontWeight: '700',
-    letterSpacing: '-0.5px',
-  },
-  logoSubtext: {
-    fontSize: '11px',
-    opacity: 0.8,
-    fontWeight: '400',
-  },
-  headerActions: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '8px',
-  },
-  headerBtn: {
-    padding: '5px 10px',
-    borderRadius: '14px',
-    background: 'rgba(255,255,255,0.18)',
-    border: '1px solid rgba(255,255,255,0.25)',
-    color: '#F5F0E8',
-    fontSize: '11px',
-    fontWeight: '500',
-    cursor: 'pointer',
-    display: 'flex',
-    alignItems: 'center',
-    gap: '4px',
-  },
-  headerBadge: {
-    padding: '4px 10px',
-    borderRadius: '12px',
-    background: 'rgba(255,255,255,0.15)',
-    fontSize: '11px',
-    fontWeight: '500',
-  },
-  main: {
-    flex: 1,
-    padding: '16px',
-    maxWidth: '480px',
-    margin: '0 auto',
-    width: '100%',
-  },
-  voiceSection: {
-    marginBottom: '16px',
-  },
-  feedbackBanner: {
-    padding: '12px 16px',
-    borderRadius: '10px',
-    marginBottom: '12px',
-    fontSize: '14px',
-    fontWeight: '500',
-    textAlign: 'center',
-    animation: 'slideUp 0.3s ease',
-  },
-  successBanner: {
-    background: '#E8F5E9',
-    color: '#2E7D32',
-    border: '1px solid #A5D6A7',
-  },
-  errorBanner: {
-    background: '#FFF0F0',
-    color: '#C0392B',
-    border: '1px solid #FFCDD2',
-  },
-  tabBar: {
-    display: 'flex',
-    gap: '0',
-    background: '#fff',
-    borderRadius: '12px',
-    padding: '4px',
-    marginBottom: '16px',
-    boxShadow: '0 1px 4px rgba(0,0,0,0.06)',
-  },
-  tab: {
-    flex: 1,
-    padding: '10px 8px',
-    border: 'none',
-    borderRadius: '8px',
-    background: 'transparent',
-    color: '#6B6B6B',
-    fontSize: '12px',
-    fontWeight: '500',
-    cursor: 'pointer',
-    fontFamily: 'inherit',
-    transition: 'all 0.2s',
-    textAlign: 'center',
-  },
-  tabActive: {
-    background: '#722F37',
-    color: '#F5F0E8',
-    fontWeight: '600',
-  },
-  resultCard: {
-    background: '#fff',
-    borderRadius: '12px',
-    padding: '16px',
-    marginBottom: '12px',
-    border: '1px solid #E0DAD0',
-  },
-  resultTitle: {
-    fontSize: '14px',
-    fontWeight: '600',
-    color: '#722F37',
-    marginBottom: '8px',
-  },
-  resultBody: {
-    fontSize: '14px',
-    color: '#2D2D2D',
-    lineHeight: 1.6,
-  },
-  resultActions: {
-    display: 'flex',
-    gap: '8px',
-    marginTop: '12px',
-  },
-  resultBtn: {
-    padding: '8px 16px',
-    borderRadius: '8px',
-    border: 'none',
-    fontSize: '13px',
-    fontWeight: '600',
-    cursor: 'pointer',
-    fontFamily: 'inherit',
-  },
-  footer: {
-    padding: '12px 20px',
-    textAlign: 'center',
-    fontSize: '11px',
-    color: '#8B9D83',
-    borderTop: '1px solid #E0DAD0',
-  },
+  app: { minHeight:'100dvh', background:'#F7F5EE', color:'#253126', display:'flex', flexDirection:'column', fontFamily:"'Noto Sans Devanagari','Inter',system-ui,sans-serif" },
+  header:{ background:'#315C3A', color:'#FFFDF7', padding:'14px 18px', display:'flex', justifyContent:'space-between', alignItems:'center', gap:'12px', position:'sticky', top:0, zIndex:20, boxShadow:'0 2px 14px rgba(37,49,38,.12)' },
+  logo:{display:'flex',alignItems:'center',gap:'12px'}, logoIcon:{fontSize:'30px'}, logoText:{fontSize:'20px',fontWeight:'800',letterSpacing:'-.3px'}, logoSubtext:{fontSize:'11px',opacity:.82,marginTop:'1px'},
+  headerActions:{display:'flex',alignItems:'center',gap:'6px'}, headerBtn:{padding:'7px 10px',borderRadius:'10px',background:'rgba(255,255,255,.12)',border:'1px solid rgba(255,255,255,.18)',color:'#FFFDF7',fontSize:'12px',fontWeight:'600',cursor:'pointer'}, headerBadge:{padding:'6px 9px',borderRadius:'999px',background:'rgba(255,255,255,.12)',fontSize:'11px',fontWeight:'700'},
+  main:{flex:1,padding:'20px 16px 90px',maxWidth:'620px',margin:'0 auto',width:'100%'},
+  voiceSection:{marginBottom:'18px'},
+  feedbackBanner:{padding:'13px 16px',borderRadius:'14px',marginBottom:'14px',fontSize:'14px',fontWeight:'600',textAlign:'center'},
+  successBanner:{background:'#EAF4E7',color:'#315C3A',border:'1px solid #C9DEC3'}, errorBanner:{background:'#FFF1EF',color:'#9C3B2D',border:'1px solid #F0C9C3'},
+  tabBar:{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:'4px',background:'#ECE9DF',borderRadius:'16px',padding:'5px',margin:'0 0 18px',position:'sticky',top:'74px',zIndex:10},
+  tab:{minHeight:'48px',padding:'7px 4px',border:'none',borderRadius:'12px',background:'transparent',color:'#6B746C',fontSize:'11px',fontWeight:'700',cursor:'pointer',fontFamily:'inherit'}, tabActive:{background:'#FFFDF7',color:'#315C3A',boxShadow:'0 2px 8px rgba(37,49,38,.10)'},
+  resultCard:{background:'#FFFDF7',borderRadius:'18px',padding:'18px',marginBottom:'14px',border:'1px solid #E3E0D6',boxShadow:'0 5px 18px rgba(37,49,38,.06)'}, resultTitle:{fontSize:'15px',fontWeight:'800',color:'#315C3A',marginBottom:'8px'}, resultBody:{fontSize:'14px',color:'#39423B',lineHeight:1.65}, resultActions:{display:'flex',gap:'8px',marginTop:'12px'}, resultBtn:{padding:'9px 15px',borderRadius:'10px',border:'none',fontSize:'12px',fontWeight:'700',cursor:'pointer'},
+  footer:{padding:'12px 20px 18px',textAlign:'center',fontSize:'10px',color:'#879187'},
 };
-
 // ─── App Component ───────────────────────────────────────────────────────────
 
 export default function App() {
@@ -230,8 +87,11 @@ export default function App() {
   const handleStartListening = useCallback(() => {
     dispatch({ type: ACTION_TYPES.START_LISTENING });
 
+    const contacts = loadContacts();
+    const products = getAllProducts();
     const stop = startListening({
       lang: state.language,
+      context: { contacts, products },
       onInterim: (text) => {
         dispatch({ type: ACTION_TYPES.SET_PARTIAL_TRANSCRIPT, payload: text });
       },
@@ -241,8 +101,6 @@ export default function App() {
           payload: { transcript, confidence, latencyMs },
         });
 
-        const contacts = loadContacts();
-        const products = getAllProducts();
         const parsed = await parseTranscriptAsync(transcript, { contacts, products });
 
         dispatch({ type: ACTION_TYPES.PARSE_COMPLETE, payload: parsed });
@@ -571,25 +429,33 @@ export default function App() {
 
         {/* Tab Content */}
         {state.currentView === VIEWS.HOME && (
-          <div style={appStyles.resultCard}>
-            <div style={appStyles.resultTitle}>👋 नमस्ते! VyaparVoice में आपका स्वागत है</div>
-            <div style={{ ...appStyles.resultBody, fontSize: '13px', color: '#6B6B6B' }}>
-              <p style={{ marginBottom: '10px' }}>माइक दबाएं और बोलिए (या नीचे टाइप करें):</p>
-              <ul style={{ paddingLeft: '18px', lineHeight: 2 }}>
-                <li>"Ramesh ka 500 rupaye udhar likh do"</li>
-                <li>"Manoj bhai ne 300 wapas diye"</li>
-                <li>"DAP ka rate batao"</li>
-                <li>"Urea bacha hai kya"</li>
-                <li>"Suresh ko kal subah yaad dilana"</li>
-                <li>"Ramesh ko WhatsApp bhejo 2000 baaki hai"</li>
-              </ul>
-              <div style={{ marginTop: '12px', padding: '10px', background: '#F5F0E8', borderRadius: '8px', fontSize: '12px' }}>
-                💡 <strong>Tip:</strong> अगर माइक ब्लॉक बोले तो ऊपर <strong>"🎙️ माइक जांच"</strong> बटन दबाएं।
+          <Stack gap="md">
+            <Card className="vv-welcome-card">
+              <div className="vv-welcome-icon">🌾</div>
+              <div className="vv-welcome-copy">
+                <div className="vv-eyebrow">आज का काम आसान रखें</div>
+                <h2>बोलिए, हिसाब हो जाएगा</h2>
+                <p>नाम, रकम और काम जैसे बोलते हैं वैसे ही बोलें। कोई खास command याद रखने की जरूरत नहीं।</p>
               </div>
+              <div className="vv-example">“रमेश ने आज 500 का सामान लिया, उधार में लिख दो।”</div>
+            </Card>
+            <div className="vv-section-title"><span>आज का छोटा हिसाब</span><span className="vv-muted">एक नज़र में</span></div>
+            <div className="vv-stat-grid">
+              <Card><div className="vv-stat-label">कुल ग्राहक</div><div className="vv-stat-value">{Array.isArray(balances) ? balances.length : 0}</div><div className="vv-stat-note">खाते में</div></Card>
+              <Card><div className="vv-stat-label">कुल बाकी</div><div className="vv-stat-value vv-money">₹{(Array.isArray(balances) ? balances.reduce((s,b)=>s+(Number(b.balance)||0),0) : Number(balances?.balance)||0).toLocaleString('en-IN')}</div><div className="vv-stat-note">आपको मिलना है</div></Card>
+              <Card><div className="vv-stat-label">याद दिलाने हैं</div><div className="vv-stat-value">{reminders.filter(r=>r.status==='PENDING').length}</div><div className="vv-stat-note">बाकी reminders</div></Card>
             </div>
-          </div>
+            <Card>
+              <div className="vv-section-title"><span>ऐसे बोल सकते हैं</span><Badge variant="secondary">उदाहरण</Badge></div>
+              <div className="vv-phrase-list">
+                <button onClick={()=>handleTextSubmit('Ramesh ka 500 rupaye udhar likh do')}>“रमेश का 500 रुपये उधार लिख दो”</button>
+                <button onClick={()=>handleTextSubmit('Manoj ne 300 rupaye wapas diye')}>“मनोज ने 300 रुपये वापस दिए”</button>
+                <button onClick={()=>handleTextSubmit('DAP ka rate batao')}>“DAP का रेट बताओ”</button>
+                <button onClick={()=>handleTextSubmit('Suresh ko kal subah yaad dilana')}>“सुरेश को कल सुबह याद दिलाना”</button>
+              </div>
+            </Card>
+          </Stack>
         )}
-
         {state.currentView === VIEWS.LEDGER && (
           <LedgerView
             balances={Array.isArray(balances) ? balances : [balances]}
