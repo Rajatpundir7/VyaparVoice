@@ -5,6 +5,8 @@
    draft), microphone permission diagnostics, and API keys management. */
 
 import { useEffect, useCallback, useRef, useState } from 'react';
+import { Button, Card, Stack, Badge, Theme } from '@astryxdesign/core';
+import { neutral } from '@astryxdesign/theme-neutral';
 import { useAppReducer } from './hooks/useAppReducer.js';
 import { ACTION_TYPES, APP_STATES, VIEWS } from './utils/constants.js';
 import { startListening, stopListening, isSecureContext } from './services/speechService.js';
@@ -33,165 +35,19 @@ import {
 // ─── Styles ──────────────────────────────────────────────────────────────────
 
 const appStyles = {
-  app: {
-    minHeight: '100dvh',
-    background: '#F5F0E8',
-    display: 'flex',
-    flexDirection: 'column',
-    fontFamily: "'Inter', 'Noto Sans Devanagari', system-ui, sans-serif",
-  },
-  header: {
-    background: '#722F37',
-    color: '#F5F0E8',
-    padding: '12px 18px',
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    boxShadow: '0 2px 8px rgba(114, 47, 55, 0.3)',
-    flexWrap: 'wrap',
-    gap: '8px',
-  },
-  logo: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '10px',
-  },
-  logoIcon: {
-    fontSize: '24px',
-  },
-  logoText: {
-    fontSize: '18px',
-    fontWeight: '700',
-    letterSpacing: '-0.5px',
-  },
-  logoSubtext: {
-    fontSize: '11px',
-    opacity: 0.8,
-    fontWeight: '400',
-  },
-  headerActions: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '8px',
-  },
-  headerBtn: {
-    padding: '5px 10px',
-    borderRadius: '14px',
-    background: 'rgba(255,255,255,0.18)',
-    border: '1px solid rgba(255,255,255,0.25)',
-    color: '#F5F0E8',
-    fontSize: '11px',
-    fontWeight: '500',
-    cursor: 'pointer',
-    display: 'flex',
-    alignItems: 'center',
-    gap: '4px',
-  },
-  headerBadge: {
-    padding: '4px 10px',
-    borderRadius: '12px',
-    background: 'rgba(255,255,255,0.15)',
-    fontSize: '11px',
-    fontWeight: '500',
-  },
-  main: {
-    flex: 1,
-    padding: '16px',
-    maxWidth: '480px',
-    margin: '0 auto',
-    width: '100%',
-  },
-  voiceSection: {
-    marginBottom: '16px',
-  },
-  feedbackBanner: {
-    padding: '12px 16px',
-    borderRadius: '10px',
-    marginBottom: '12px',
-    fontSize: '14px',
-    fontWeight: '500',
-    textAlign: 'center',
-    animation: 'slideUp 0.3s ease',
-  },
-  successBanner: {
-    background: '#E8F5E9',
-    color: '#2E7D32',
-    border: '1px solid #A5D6A7',
-  },
-  errorBanner: {
-    background: '#FFF0F0',
-    color: '#C0392B',
-    border: '1px solid #FFCDD2',
-  },
-  tabBar: {
-    display: 'flex',
-    gap: '0',
-    background: '#fff',
-    borderRadius: '12px',
-    padding: '4px',
-    marginBottom: '16px',
-    boxShadow: '0 1px 4px rgba(0,0,0,0.06)',
-  },
-  tab: {
-    flex: 1,
-    padding: '10px 8px',
-    border: 'none',
-    borderRadius: '8px',
-    background: 'transparent',
-    color: '#6B6B6B',
-    fontSize: '12px',
-    fontWeight: '500',
-    cursor: 'pointer',
-    fontFamily: 'inherit',
-    transition: 'all 0.2s',
-    textAlign: 'center',
-  },
-  tabActive: {
-    background: '#722F37',
-    color: '#F5F0E8',
-    fontWeight: '600',
-  },
-  resultCard: {
-    background: '#fff',
-    borderRadius: '12px',
-    padding: '16px',
-    marginBottom: '12px',
-    border: '1px solid #E0DAD0',
-  },
-  resultTitle: {
-    fontSize: '14px',
-    fontWeight: '600',
-    color: '#722F37',
-    marginBottom: '8px',
-  },
-  resultBody: {
-    fontSize: '14px',
-    color: '#2D2D2D',
-    lineHeight: 1.6,
-  },
-  resultActions: {
-    display: 'flex',
-    gap: '8px',
-    marginTop: '12px',
-  },
-  resultBtn: {
-    padding: '8px 16px',
-    borderRadius: '8px',
-    border: 'none',
-    fontSize: '13px',
-    fontWeight: '600',
-    cursor: 'pointer',
-    fontFamily: 'inherit',
-  },
-  footer: {
-    padding: '12px 20px',
-    textAlign: 'center',
-    fontSize: '11px',
-    color: '#8B9D83',
-    borderTop: '1px solid #E0DAD0',
-  },
+  app: { minHeight:'100dvh', background:'#F7F5EE', color:'#253126', display:'flex', flexDirection:'column', fontFamily:"'Noto Sans Devanagari','Inter',system-ui,sans-serif" },
+  header:{ background:'#315C3A', color:'#FFFDF7', padding:'14px 18px', display:'flex', justifyContent:'space-between', alignItems:'center', gap:'12px', position:'sticky', top:0, zIndex:20, boxShadow:'0 2px 14px rgba(37,49,38,.12)' },
+  logo:{display:'flex',alignItems:'center',gap:'12px'}, logoIcon:{fontSize:'30px'}, logoText:{fontSize:'20px',fontWeight:'800',letterSpacing:'-.3px'}, logoSubtext:{fontSize:'11px',opacity:.82,marginTop:'1px'},
+  headerActions:{display:'flex',alignItems:'center',gap:'6px'}, headerBtn:{padding:'7px 10px',borderRadius:'10px',background:'rgba(255,255,255,.12)',border:'1px solid rgba(255,255,255,.18)',color:'#FFFDF7',fontSize:'12px',fontWeight:'600',cursor:'pointer'}, headerBadge:{padding:'6px 9px',borderRadius:'999px',background:'rgba(255,255,255,.12)',fontSize:'11px',fontWeight:'700'},
+  main:{flex:1,padding:'20px 16px 90px',maxWidth:'620px',margin:'0 auto',width:'100%'},
+  voiceSection:{marginBottom:'18px'},
+  feedbackBanner:{padding:'13px 16px',borderRadius:'14px',marginBottom:'14px',fontSize:'14px',fontWeight:'600',textAlign:'center'},
+  successBanner:{background:'#EAF4E7',color:'#315C3A',border:'1px solid #C9DEC3'}, errorBanner:{background:'#FFF1EF',color:'#9C3B2D',border:'1px solid #F0C9C3'},
+  tabBar:{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:'4px',background:'#ECE9DF',borderRadius:'16px',padding:'5px',margin:'0 0 18px',position:'sticky',top:'74px',zIndex:10},
+  tab:{minHeight:'48px',padding:'7px 4px',border:'none',borderRadius:'12px',background:'transparent',color:'#6B746C',fontSize:'11px',fontWeight:'700',cursor:'pointer',fontFamily:'inherit'}, tabActive:{background:'#FFFDF7',color:'#315C3A',boxShadow:'0 2px 8px rgba(37,49,38,.10)'},
+  resultCard:{background:'#FFFDF7',borderRadius:'18px',padding:'18px',marginBottom:'14px',border:'1px solid #E3E0D6',boxShadow:'0 5px 18px rgba(37,49,38,.06)'}, resultTitle:{fontSize:'15px',fontWeight:'800',color:'#315C3A',marginBottom:'8px'}, resultBody:{fontSize:'14px',color:'#39423B',lineHeight:1.65}, resultActions:{display:'flex',gap:'8px',marginTop:'12px'}, resultBtn:{padding:'9px 15px',borderRadius:'10px',border:'none',fontSize:'12px',fontWeight:'700',cursor:'pointer'},
+  footer:{padding:'12px 20px 18px',textAlign:'center',fontSize:'10px',color:'#879187'},
 };
-
 // ─── App Component ───────────────────────────────────────────────────────────
 
 export default function App() {
