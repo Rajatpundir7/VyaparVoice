@@ -428,25 +428,33 @@ export default function App() {
 
         {/* Tab Content */}
         {state.currentView === VIEWS.HOME && (
-          <div style={appStyles.resultCard}>
-            <div style={appStyles.resultTitle}>👋 नमस्ते! VyaparVoice में आपका स्वागत है</div>
-            <div style={{ ...appStyles.resultBody, fontSize: '13px', color: '#6B6B6B' }}>
-              <p style={{ marginBottom: '10px' }}>माइक दबाएं और बोलिए (या नीचे टाइप करें):</p>
-              <ul style={{ paddingLeft: '18px', lineHeight: 2 }}>
-                <li>"Ramesh ka 500 rupaye udhar likh do"</li>
-                <li>"Manoj bhai ne 300 wapas diye"</li>
-                <li>"DAP ka rate batao"</li>
-                <li>"Urea bacha hai kya"</li>
-                <li>"Suresh ko kal subah yaad dilana"</li>
-                <li>"Ramesh ko WhatsApp bhejo 2000 baaki hai"</li>
-              </ul>
-              <div style={{ marginTop: '12px', padding: '10px', background: '#F5F0E8', borderRadius: '8px', fontSize: '12px' }}>
-                💡 <strong>Tip:</strong> अगर माइक ब्लॉक बोले तो ऊपर <strong>"🎙️ माइक जांच"</strong> बटन दबाएं।
+          <Stack gap="md">
+            <Card className="vv-welcome-card">
+              <div className="vv-welcome-icon">🌾</div>
+              <div className="vv-welcome-copy">
+                <div className="vv-eyebrow">आज का काम आसान रखें</div>
+                <h2>बोलिए, हिसाब हो जाएगा</h2>
+                <p>नाम, रकम और काम जैसे बोलते हैं वैसे ही बोलें। कोई खास command याद रखने की जरूरत नहीं।</p>
               </div>
+              <div className="vv-example">“रमेश ने आज 500 का सामान लिया, उधार में लिख दो।”</div>
+            </Card>
+            <div className="vv-section-title"><span>आज का छोटा हिसाब</span><span className="vv-muted">एक नज़र में</span></div>
+            <div className="vv-stat-grid">
+              <Card><div className="vv-stat-label">कुल ग्राहक</div><div className="vv-stat-value">{Array.isArray(balances) ? balances.length : 0}</div><div className="vv-stat-note">खाते में</div></Card>
+              <Card><div className="vv-stat-label">कुल बाकी</div><div className="vv-stat-value vv-money">₹{(Array.isArray(balances) ? balances.reduce((s,b)=>s+(Number(b.balance)||0),0) : Number(balances?.balance)||0).toLocaleString('en-IN')}</div><div className="vv-stat-note">आपको मिलना है</div></Card>
+              <Card><div className="vv-stat-label">याद दिलाने हैं</div><div className="vv-stat-value">{reminders.filter(r=>r.status==='PENDING').length}</div><div className="vv-stat-note">बाकी reminders</div></Card>
             </div>
-          </div>
+            <Card>
+              <div className="vv-section-title"><span>ऐसे बोल सकते हैं</span><Badge variant="secondary">उदाहरण</Badge></div>
+              <div className="vv-phrase-list">
+                <button onClick={()=>handleTextSubmit('Ramesh ka 500 rupaye udhar likh do')}>“रमेश का 500 रुपये उधार लिख दो”</button>
+                <button onClick={()=>handleTextSubmit('Manoj ne 300 rupaye wapas diye')}>“मनोज ने 300 रुपये वापस दिए”</button>
+                <button onClick={()=>handleTextSubmit('DAP ka rate batao')}>“DAP का रेट बताओ”</button>
+                <button onClick={()=>handleTextSubmit('Suresh ko kal subah yaad dilana')}>“सुरेश को कल सुबह याद दिलाना”</button>
+              </div>
+            </Card>
+          </Stack>
         )}
-
         {state.currentView === VIEWS.LEDGER && (
           <LedgerView
             balances={Array.isArray(balances) ? balances : [balances]}
