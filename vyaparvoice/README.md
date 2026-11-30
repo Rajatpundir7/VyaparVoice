@@ -137,3 +137,18 @@ See the `docs/` folder for comprehensive system design:
 ## 📄 License
 
 MIT — Built for the Wispr Flow Hackathon 2026.
+
+
+## Farmer-first UI + free/open services
+
+The frontend now uses Meta Astryx, Meta's open-source React design system, with a custom warm farmer/market theme. Astryx provides pre-built accessible components while the custom theme keeps VyaparVoice from looking like a generic AI dashboard. Astryx is MIT licensed and supports React 19. 
+
+The voice UX is intentionally touch-first: one large microphone action, Hindi/Hinglish guidance, simple language switching, large readable cards, and short examples instead of technical labels.
+
+### Services worth adding
+
+- Sarvam Saaras v4 — primary Indian-language speech recognition. It supports 23 languages and codemix; verified Sarvam accounts currently receive ₹100 of free API credits.
+- Open-Meteo — useful for farmer weather cards and irrigation/rain alerts. It needs no API key and has a free non-commercial tier; attribution is required.
+- Government OGD/AGMARKNET data — useful for mandi price history and daily commodity prices. The official dataset contains minimum, maximum and modal market prices.
+
+Weather and mandi features should be added behind explicit data-source labels; the app should never present an estimate as an official market price or agronomic recommendation.
