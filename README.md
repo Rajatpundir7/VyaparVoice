@@ -80,3 +80,29 @@ The project is built entirely during the hackathon with **> 1,800 lines of origi
 - **Round**: Round 2 Working Prototype
 - **Docker Port**: `3000:3000`
 - **Zero-Key Requirement**: Fully compliant — uses browser-native SpeechRecognition, zero cloud keys required to run.
+
+
+## V2 Hybrid Voice Intelligence
+
+The `feature/hybrid-nlp-speech-v2` branch adds a server-side hybrid voice pipeline while preserving the original local/offline behavior.
+
+### Voice pipeline
+
+Browser microphone -> MediaRecorder -> Sarvam Saaras v4 (optional) -> normalized transcript -> server VaaniCore NLP -> Gemini structured JSON (optional) -> deterministic validation/fallback -> existing confirmation gate -> existing ledger/reminder/product/WhatsApp actions.
+
+### NLP improvements
+
+- Semantic intent understanding instead of requiring sentence templates.
+- Hindi, Hinglish, English and code-mixed input support.
+- Structured extraction for customer, money, quantity, unit price, paid amount, product and reminder time.
+- Merchant vocabulary is sent as speech keyterms and NLP context.
+- Customer/product fuzzy resolution prevents small recognition differences from breaking lookup.
+- Field-level confidence, missing-field and ambiguity signals are returned.
+- Financial mutations still pass through the existing human confirmation gate.
+- LLM/provider failures fall back to deterministic parsing rather than silently failing.
+
+### Server configuration
+
+Copy `server/.env.example` to the server environment. `GEMINI_API_KEY` and `SARVAM_API_KEY` are server-only secrets; do not expose them as `VITE_*` variables.
+
+Without either key, VyaparVoice continues to run using its original browser speech and deterministic parser paths.

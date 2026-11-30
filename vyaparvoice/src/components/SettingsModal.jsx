@@ -2,9 +2,7 @@
    Provides: UI for managing production backend server connection and AI keys. */
 
 import { useState, useEffect } from 'react';
-import { getApiKeys, saveApiKeys } from '../services/aiParserService.js';
 import { getBackendUrl, setBackendUrl, checkBackendHealth } from '../services/apiService.js';
-
 const styles = {
   overlay: {
     position: 'fixed',
@@ -115,15 +113,10 @@ const styles = {
 
 export default function SettingsModal({ onClose }) {
   const [backendUrl, setBackendUrlState] = useState('');
-  const [geminiKey, setGeminiKey] = useState('');
-  const [wisprKey, setWisprKey] = useState('');
   const [backendStatus, setBackendStatus] = useState(null);
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
-    const keys = getApiKeys();
-    setGeminiKey(keys.geminiKey);
-    setWisprKey(keys.wisprKey);
     setBackendUrlState(getBackendUrl());
     checkBackendHealth().then(setBackendStatus);
   }, []);
@@ -136,7 +129,6 @@ export default function SettingsModal({ onClose }) {
   };
 
   const handleSave = () => {
-    saveApiKeys({ geminiKey: geminiKey.trim(), wisprKey: wisprKey.trim() });
     setBackendUrl(backendUrl.trim());
     setSaved(true);
     setTimeout(() => {
@@ -149,13 +141,12 @@ export default function SettingsModal({ onClose }) {
     <div style={styles.overlay} onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div style={styles.modal}>
         <div style={styles.header}>
-          <span style={styles.title}>⚙️ प्रोडक्शन सेटिंग्स & डेटाबेस</span>
+          <span style={styles.title}>⚙️ कनेक्शन और आवाज़</span>
           <button style={styles.closeBtn} onClick={onClose}>✕</button>
         </div>
 
         <div style={styles.infoBox}>
-          🌐 <strong>फुल-स्टैक प्रोडक्शन आर्किटेक्चर:</strong><br />
-          फ्रंटएंड (Vercel) सीधे बैकएंड डेटाबेस (Render / Local) से जुड़ता है। अगर बैकएंड ऑफलाइन भी हो, तो लोकलस्टोरेज बैकअप काम करता रहता है।
+          🌐 <strong>आपका हिसाब सुरक्षित रहे:</strong><br />बैकएंड ऑनलाइन हो तो डेटा server पर भी जाता है। नेटवर्क न मिले तो local backup चलता रहता है।
         </div>
 
         <div style={styles.field}>
@@ -186,32 +177,13 @@ export default function SettingsModal({ onClose }) {
           </div>
         </div>
 
-        <div style={styles.field}>
-          <label style={styles.label}>Google Gemini API Key (मुफ़्त - Optional)</label>
-          <input
-            type="password"
-            style={styles.input}
-            placeholder="AIzaSy..."
-            value={geminiKey}
-            onChange={(e) => setGeminiKey(e.target.value)}
-          />
-          <div style={styles.hint}>
-            Google AI Studio (aistudio.google.com) से मुफ़्त Key।
-          </div>
+        <div style={styles.infoBox}>
+          🔐 <strong>AI keys सुरक्षित हैं:</strong><br />
+          Gemini और Sarvam की keys अब server पर रहती हैं। मोबाइल/browser में API key डालने की जरूरत नहीं है।
         </div>
 
-        <div style={styles.field}>
-          <label style={styles.label}>Wispr Flow API Key (Optional)</label>
-          <input
-            type="password"
-            style={styles.input}
-            placeholder="fl-..."
-            value={wisprKey}
-            onChange={(e) => setWisprKey(e.target.value)}
-          />
-          <div style={styles.hint}>
-            Wispr Flow हैकाथॉन पार्टनर पोर्टल या डेस्कटॉप क्लाइंट टोकन।
-          </div>
+        <div style={styles.infoBox}>
+          🎙️ <strong>आवाज़:</strong> Sarvam Saaras v4 उपलब्ध होने पर Hindi, Hinglish और English voice समझता है। अगर server unavailable हो तो browser voice fallback चलता है।
         </div>
 
         <button style={styles.btn} onClick={handleSave}>
