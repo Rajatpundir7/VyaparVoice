@@ -1,0 +1,30 @@
+/* VyaparVoice farmer-first visual layer: warm, calm, high-contrast, touch-first. */
+:root{
+  --vv-green:#315C3A;--vv-green-2:#4B7650;--vv-cream:#F7F5EE;--vv-paper:#FFFDF7;
+  --vv-ink:#253126;--vv-muted:#6D756D;--vv-border:#E3E0D6;--vv-yellow:#F2C94C;--vv-red:#A64A3C;
+}
+*{box-sizing:border-box}
+button,input,textarea{font-family:inherit}
+body{background:var(--vv-cream)!important;color:var(--vv-ink)}
+.vv-welcome-card{background:linear-gradient(135deg,#FFFDF7 0%,#F1F6EA 100%)!important;border:1px solid #DDE7D7!important;border-radius:22px!important;overflow:hidden}
+.vv-welcome-icon{font-size:42px;margin-bottom:6px}
+.vv-eyebrow{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--vv-green-2)}
+.vv-welcome-copy h2{font-size:27px;line-height:1.12;margin:5px 0 8px;color:var(--vv-ink);letter-spacing:-.6px}
+.vv-welcome-copy p{font-size:14px;line-height:1.65;color:#566057;margin:0;max-width:510px}
+.vv-example{margin-top:15px;background:#315C3A;color:#FFFDF7;padding:12px 14px;border-radius:13px;font-size:13px;line-height:1.55}
+.vv-section-title{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;font-weight:800;color:var(--vv-ink)}
+.vv-muted{font-size:11px;font-weight:600;color:var(--vv-muted)}
+.vv-stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.vv-stat-grid .astryx-card{padding:14px!important;border-radius:17px!important;background:var(--vv-paper)!important}
+.vv-stat-label{font-size:10px;color:var(--vv-muted);font-weight:700}
+.vv-stat-value{font-size:22px;font-weight:850;color:var(--vv-green);margin-top:5px;letter-spacing:-.5px}
+.vv-money{font-size:19px}
+.vv-stat-note{font-size:10px;color:#929991;margin-top:2px}
+.vv-phrase-list{display:grid;gap:7px;margin-top:12px}
+.vv-phrase-list button{appearance:none;border:1px solid var(--vv-border);background:#FAF8F0;color:#3D493F;text-align:left;padding:11px 13px;border-radius:12px;font-size:12px;cursor:pointer;transition:.15s}
+.vv-phrase-list button:hover{border-color:#B8C9B0;background:#F1F6EA}
+.vv-phrase-list button:active{transform:scale(.99)}
+@media(max-width:480px){
+ .vv-stat-grid{gap:6px}.vv-stat-grid .astryx-card{padding:11px!important}.vv-stat-value{font-size:18px}.vv-money{font-size:16px}
+ .vv-welcome-copy h2{font-size:24px}.vv-example{font-size:12px}
+}
